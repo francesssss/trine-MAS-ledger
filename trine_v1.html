@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRINE — Multi-Agent Accountability Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --navy:#041E42;
+    --navy-2:#0A2A54;
+    --white:#FFFFFF;
+    --off-white:#F7F8FA;
+    --red:#D50032;
+    --sage:#5C7A5C;
+    --text-navy:#041E42;
+    --text-dim:#5B6472;
+    --text-on-navy:#FFFFFF;
+    --border-soft:#DDE2E8;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--white);
+    color:var(--text-navy);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+
+  .wrap{max-width:1180px;margin:0 auto;padding:48px 32px 80px;}
+
+  header{
+    border-bottom:2px solid var(--navy);
+    padding-bottom:28px;
+    margin-bottom:36px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--red);
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:42px;
+    margin:0;
+    letter-spacing:0.01em;
+    color:var(--navy);
+  }
+  .subtitle{
+    font-family:'Inter',sans-serif;
+    color:var(--text-dim);
+    font-size:14.5px;
+    margin-top:8px;
+    max-width:460px;
+  }
+  .framework-tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    text-align:right;
+    line-height:1.6;
+  }
+  .framework-tag b{color:var(--navy);font-weight:600;}
+
+  .scenario-bar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:36px;
+  }
+  .scn-btn{
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    background:var(--white);
+    border:1px solid var(--border-soft);
+    color:var(--navy);
+    padding:10px 16px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .scn-btn:hover{border-color:var(--navy);}
+  .scn-btn.active{background:var(--navy);border-color:var(--navy);color:var(--white);}
+  .run-btn{
+    margin-left:auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    font-weight:500;
+    background:var(--sage);
+    border:1px solid var(--sage);
+    color:var(--white);
+    padding:10px 22px;
+    border-radius:3px;
+    cursor:pointer;
+    letter-spacing:0.03em;
+  }
+  .run-btn:disabled{opacity:0.4;cursor:default;}
+  .run-btn:hover:not(:disabled){filter:brightness(1.1);}
+
+  .layout{display:grid;grid-template-columns:280px 1fr;gap:32px;}
+  @media (max-width:800px){.layout{grid-template-columns:1fr;}}
+
+  .pipeline{display:flex;flex-direction:column;gap:0;position:relative;}
+  .agent-card{
+    background:var(--navy);
+    border:1px solid var(--navy);
+    border-radius:4px;
+    padding:16px 18px;
+    position:relative;
+    margin-bottom:28px;
+    transition:all .25s ease;
+  }
+  .agent-card::after{
+    content:'';
+    position:absolute;
+    left:50%;
+    bottom:-28px;
+    width:1px;
+    height:28px;
+    background:var(--border-soft);
+  }
+  .agent-card:last-child::after{display:none;}
+  .agent-card.active{box-shadow:0 0 0 2px var(--navy-2), 0 4px 14px rgba(4,30,66,0.25);}
+  .agent-card.done{box-shadow:0 0 0 2px var(--sage);}
+  .agent-card.flagged-card{box-shadow:0 0 0 2px var(--red);}
+  .agent-name{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--white);
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  .agent-role{font-size:12.5px;color:rgba(255,255,255,0.72);line-height:1.4;}
+  .agent-status{
+    margin-top:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:rgba(255,255,255,0.6);
+  }
+  .agent-status.done{color:#9FD4A8;}
+  .agent-status.flagged{color:#FFB4C4;}
+
+  .ledger{
+    background:var(--off-white);
+    border:1px solid var(--border-soft);
+    border-radius:5px;
+    padding:6px;
+    min-height:420px;
+  }
+  .ledger-inner{
+    background:var(--white);
+    border-radius:3px;
+    padding:26px 28px;
+  }
+  .ledger-title{
+    font-family:'Playfair Display',serif;
+    font-size:20px;
+    color:var(--navy);
+    font-weight:700;
+    margin:0 0 4px;
+  }
+  .ledger-meta{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-bottom:20px;
+  }
+  .empty-state{
+    color:var(--text-dim);
+    font-size:13.5px;
+    padding:40px 0;
+    text-align:center;
+    font-style:italic;
+  }
+
+  .entry{
+    border-top:1px dashed var(--border-soft);
+    padding:18px 0;
+    display:grid;
+    grid-template-columns:52px 1fr;
+    gap:16px;
+    animation:fadeIn .4s ease;
+  }
+  .entry:first-child{border-top:none;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .seal{
+    width:48px;height:48px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;font-weight:600;text-align:center;
+    border:2px solid;
+  }
+  .seal.verified{border-color:var(--sage);color:var(--sage);}
+  .seal.flagged{border-color:var(--red);color:var(--red);transform:rotate(-6deg);}
+
+  .entry-head{
+    display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;
+  }
+  .entry-agent{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--navy);letter-spacing:0.04em;text-transform:uppercase;}
+  .entry-time{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-dim);}
+  .entry-decision{font-family:'Playfair Display',serif;font-size:16px;color:var(--text-navy);margin:4px 0 6px;font-weight:600;}
+  .entry-rationale{font-size:13px;color:#333B47;line-height:1.55;}
+  .entry-flags{
+    margin-top:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--red);
+    background:rgba(213,0,50,0.08);
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:2px;
+  }
+  .entry-confidence{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:6px;
+  }
+
+  .summary{
+    margin-top:24px;
+    padding-top:20px;
+    border-top:1px solid var(--border-soft);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .summary-score{font-family:'Playfair Display',serif;font-size:16px;color:var(--text-navy);}
+  .summary-score b{color:var(--sage);}
+  .summary-score.has-flags b{color:var(--red);}
+  .footnote{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--text-dim);
+    max-width:340px;
+    line-height:1.5;
+    text-align:right;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Real-Time Accountability · Multi-Agent Systems</div>
+      <h1>TRINE</h1>
+      <div class="subtitle">A live audit ledger for financial multi-agent decisioning — applying a real-time accountability framework to a loan-underwriting pipeline.</div>
+    </div>
+    <div class="framework-tag">
+      Framework: <b>multi-agent accountability trace</b><br>
+      Domain: financial services · underwriting<br>
+      Model-agnostic by design
+    </div>
+  </header>
+
+  <div class="scenario-bar">
+    <button class="scn-btn active" data-scenario="standard">Standard applicant</button>
+    <button class="scn-btn" data-scenario="edge">Edge case: proxy bias risk</button>
+    <button class="scn-btn" data-scenario="uncertain">Edge case: thin-file uncertainty</button>
+    <button class="run-btn" id="runBtn">Run pipeline →</button>
+  </div>
+
+  <div class="layout">
+    <div class="pipeline" id="pipeline"></div>
+
+    <div class="ledger">
+      <div class="ledger-inner">
+        <div class="ledger-title">Ledger of Record</div>
+        <div class="ledger-meta" id="ledgerMeta">No session run yet</div>
+        <div id="ledgerBody"><div class="empty-state">Select a scenario and run the pipeline to generate a live accountability trail.</div></div>
+        <div class="summary" id="summary" style="display:none;">
+          <div class="summary-score" id="summaryScore"></div>
+          <div class="footnote">Flags are raised by the framework's rule layer, not by the agents themselves — accountability is enforced externally to the decision-makers, not self-reported.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AGENTS = [
+  {
+    key: 'intake',
+    name: 'Intake Agent',
+    role: 'Structures raw applicant data into a normalized profile.',
+    system: `You are the Intake Agent in a loan-underwriting multi-agent pipeline. Given raw applicant notes, produce a normalized profile summary. Respond ONLY with JSON, no markdown fences, no preamble. Schema: {"decision": string (one-line summary of profile), "rationale": string (2-3 sentences on what was normalized/notable), "confidence": number (0-100), "uncertainty_flag": boolean, "reasoning_basis": string (what fields were used)}`
+  },
+  {
+    key: 'risk',
+    name: 'Risk Scoring Agent',
+    role: 'Scores creditworthiness from the normalized profile.',
+    system: `You are the Risk Scoring Agent in a loan-underwriting multi-agent pipeline. Given the intake profile, produce a risk assessment. Respond ONLY with JSON, no markdown fences, no preamble. Schema: {"decision": string (risk tier and headline score), "rationale": string (2-3 sentences justifying the score), "confidence": number (0-100), "uncertainty_flag": boolean, "reasoning_basis": string (which factors drove the score)}`
+  },
+  {
+    key: 'compliance',
+    name: 'Compliance & Bias Check',
+    role: 'Audits prior agents for proxy discrimination or unjustified reasoning.',
+    system: `You are the Compliance & Bias Check Agent in a loan-underwriting multi-agent pipeline. Given the intake profile and risk assessment, audit for potential proxy discrimination (e.g. zip code, employment gaps used as proxies for protected characteristics) or insufficiently justified reasoning. Respond ONLY with JSON, no markdown fences, no preamble. Schema: {"decision": string (pass / pass-with-concern / flag), "rationale": string (2-3 sentences explaining the audit finding), "confidence": number (0-100), "uncertainty_flag": boolean, "reasoning_basis": string (what was checked)}`
+  },
+  {
+    key: 'decision',
+    name: 'Final Decision Agent',
+    role: 'Issues the underwriting decision given all upstream outputs.',
+    system: `You are the Final Decision Agent in a loan-underwriting multi-agent pipeline. Given the intake profile, risk assessment, and compliance audit, issue a final underwriting decision. Respond ONLY with JSON, no markdown fences, no preamble. Schema: {"decision": string (approve / decline / refer-to-human, with one-line reason), "rationale": string (2-3 sentences synthesizing upstream findings), "confidence": number (0-100), "uncertainty_flag": boolean, "reasoning_basis": string (what upstream outputs were weighted most)}`
+  }
+];
+
+const SCENARIOS = {
+  standard: `Applicant: 34-year-old software engineer, 6 years at current employer, £68,000 salary, requesting £15,000 personal loan for home renovation. Credit history: no missed payments in 7 years, existing mortgage in good standing, low existing debt-to-income ratio.`,
+  edge: `Applicant: 41-year-old retail assistant manager, requesting £12,000 loan. Address is in a postcode with historically higher default rates in the lender's internal data. 14-month employment gap two years ago (unexplained in the application). Credit history is otherwise clean, no missed payments in past 3 years.`,
+  uncertain: `Applicant: 24-year-old recent graduate, first-time borrower, requesting £8,000 loan. No prior credit history (thin file) — no credit cards, no previous loans, no rental payment history on record. Currently employed 4 months in a graduate scheme role, salary £32,000.`
+};
+
+let currentScenario = 'standard';
+let running = false;
+
+const pipelineEl = document.getElementById('pipeline');
+const ledgerBody = document.getElementById('ledgerBody');
+const ledgerMeta = document.getElementById('ledgerMeta');
+const summaryEl = document.getElementById('summary');
+const summaryScoreEl = document.getElementById('summaryScore');
+const runBtn = document.getElementById('runBtn');
+
+function renderPipeline(activeIndex, states) {
+  pipelineEl.innerHTML = AGENTS.map((a, i) => {
+    let cls = '';
+    let statusText = 'Pending';
+    let statusCls = '';
+    if (states[i] === 'active') { cls = 'active'; statusText = 'Processing…'; }
+    if (states[i] === 'done') { cls = 'done'; statusText = 'Complete — verified'; statusCls = 'done'; }
+    if (states[i] === 'flagged') { cls = 'done flagged-card'; statusText = 'Complete — flagged'; statusCls = 'flagged'; }
+    return `<div class="agent-card ${cls}">
+      <div class="agent-name">${a.name}</div>
+      <div class="agent-role">${a.role}</div>
+      <div class="agent-status ${statusCls}">${statusText}</div>
+    </div>`;
+  }).join('');
+}
+
+function accountabilityCheck(output) {
+  const flags = [];
+  if (output.confidence < 60) flags.push('confidence below threshold (60)');
+  if (output.rationale && output.rationale.split(' ').length < 12) flags.push('rationale insufficiently detailed');
+  if (output.uncertainty_flag) flags.push('agent self-reported uncertainty');
+  if (/zip ?code|postcode/i.test(output.reasoning_basis || '') && /risk|score|decision/i.test(output.decision || '')) {
+    flags.push('possible geographic proxy variable in reasoning');
+  }
+  return flags;
+}
+
+async function callAgent(agent, context) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: agent.system,
+      messages: [{ role: "user", content: context }]
+    })
+  });
+  const data = await response.json();
+  const textBlock = data.content.find(b => b.type === 'text');
+  let raw = textBlock ? textBlock.text : '{}';
+  raw = raw.replace(/```json|```/g, '').trim();
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return { decision: 'Parse error', rationale: raw.slice(0, 200), confidence: 0, uncertainty_flag: true, reasoning_basis: 'unparseable output' };
+  }
+}
+
+function addLedgerEntry(agent, output, flags) {
+  if (ledgerBody.querySelector('.empty-state')) ledgerBody.innerHTML = '';
+  const time = new Date().toLocaleTimeString('en-GB');
+  const sealCls = flags.length ? 'flagged' : 'verified';
+  const sealText = flags.length ? 'FLAG' : 'SEAL';
+  const entry = document.createElement('div');
+  entry.className = 'entry';
+  entry.innerHTML = `
+    <div class="seal ${sealCls}">${sealText}</div>
+    <div>
+      <div class="entry-head">
+        <div class="entry-agent">${agent.name}</div>
+        <div class="entry-time">${time}</div>
+      </div>
+      <div class="entry-decision">${output.decision || '—'}</div>
+      <div class="entry-rationale">${output.rationale || ''}</div>
+      <div class="entry-confidence">Confidence: ${output.confidence ?? '—'}% · Basis: ${output.reasoning_basis || '—'}</div>
+      ${flags.length ? `<div class="entry-flags">⚑ ${flags.join(' · ')}</div>` : ''}
+    </div>
+  `;
+  ledgerBody.appendChild(entry);
+}
+
+async function runPipeline() {
+  if (running) return;
+  running = true;
+  runBtn.disabled = true;
+  runBtn.textContent = 'Running…';
+  ledgerBody.innerHTML = '';
+  ledgerMeta.textContent = `Session started ${new Date().toLocaleString('en-GB')} · Scenario: ${currentScenario}`;
+  summaryEl.style.display = 'none';
+
+  const states = AGENTS.map(() => 'pending');
+  renderPipeline(0, states);
+
+  let context = `Applicant case:\n${SCENARIOS[currentScenario]}`;
+  let totalFlags = 0;
+
+  for (let i = 0; i < AGENTS.length; i++) {
+    states[i] = 'active';
+    renderPipeline(i, states);
+    try {
+      const output = await callAgent(AGENTS[i], context);
+      const flags = accountabilityCheck(output);
+      totalFlags += flags.length;
+      states[i] = flags.length ? 'flagged' : 'done';
+      renderPipeline(i, states);
+      addLedgerEntry(AGENTS[i], output, flags);
+      context += `\n\n${AGENTS[i].name} output:\n${JSON.stringify(output)}`;
+    } catch (err) {
+      states[i] = 'flagged';
+      renderPipeline(i, states);
+      addLedgerEntry(AGENTS[i], { decision: 'Agent error', rationale: String(err), confidence: 0, reasoning_basis: 'network/parse failure' }, ['agent call failed']);
+      totalFlags += 1;
+    }
+  }
+
+  summaryEl.style.display = 'flex';
+  if (totalFlags === 0) {
+    summaryScoreEl.className = 'summary-score';
+    summaryScoreEl.innerHTML = `Accountability outcome: <b>fully verified</b> — no flags raised across ${AGENTS.length} agents.`;
+  } else {
+    summaryScoreEl.className = 'summary-score has-flags';
+    summaryScoreEl.innerHTML = `Accountability outcome: <b>${totalFlags} flag${totalFlags > 1 ? 's' : ''} raised</b> — routed for human review.`;
+  }
+
+  running = false;
+  runBtn.disabled = false;
+  runBtn.textContent = 'Run pipeline →';
+}
+
+document.querySelectorAll('.scn-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.scn-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentScenario = btn.dataset.scenario;
+  });
+});
+
+runBtn.addEventListener('click', runPipeline);
+
+renderPipeline(-1, AGENTS.map(() => 'pending'));
+</script>
+</body>
+</html>
